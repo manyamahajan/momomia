@@ -11,14 +11,14 @@ You can also host the folder on GitHub Pages.
 
 Customers walk up to the counter. Each one has an order ticket hanging above them.
 
-1. **Steamer**: tap the steamer for the momos they want (**Veg**, **Paneer** or **Chicken**).
-2. **Plate**: tap the stack of paper plates to plate the momos.
+1. **Food**: tap what they ordered: a momo steamer (**Veg**, **Paneer** or **Chicken**), the **Spring Roll** tray or the **Noodle** wok.
+2. **Plate**: tap the stack of paper plates to plate it up.
 3. **Chutney**: tap the chutney they asked for (**Spicy Red**, **Creamy Mayo** or **Mint**). From Day 2 some customers want two.
 4. **Serve**: tap the customer to hand over the plate. The faster you serve, the bigger the tip.
 
 Made a mistake? Press **🗑️ Toss**. Each day lasts 2 minutes. Earn enough rupees to get stars and unlock the next day.
 
-Keyboard shortcuts: `1` `2` `3` steamers · `Q` plates · `A` `S` `D` chutneys · `X` toss · `Esc` pause.
+Keyboard shortcuts: `1` `2` `3` momos · `4` spring rolls · `5` noodles · `Q` plates · `A` `S` `D` chutneys · `X` toss · `Esc` pause.
 
 ## Files
 

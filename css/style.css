@@ -113,6 +113,7 @@ button { font-family: inherit; cursor: pointer; }
 }
 .tag { font-style: normal; font-weight: 600; font-size: 14px; padding: 1px 9px; border-radius: 999px; color: #fff; white-space: nowrap; border: 2px solid var(--brown); }
 .tag.veg { background: #4f9a35; } .tag.paneer { background: #e39a1f; } .tag.chicken { background: #cf3f25; }
+.tag.roll { background: #c8781e; } .tag.noodles { background: #8a5a38; }
 .tag.red { background: #d9361f; } .tag.mayo { background: #fbf1d2; color: var(--brown); } .tag.mint { background: #5aaa3c; }
 .small { font-size: 15px; text-align: center; margin: 6px 0 14px; }
 #howto .btn { display: block; margin: 0 auto; }

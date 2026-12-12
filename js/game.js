@@ -24,12 +24,15 @@
   const srand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
   // ---------------------------------------------------------------- game data
-  const MOMOS = {
-    veg:     { name: 'Veg',     price: 30, color: 0xe9f2cc, css: '#e9f2cc', tag: '#4f9a35', shape: 'round' },
-    paneer:  { name: 'Paneer',  price: 50, color: 0xfff0c2, css: '#fff0c2', tag: '#e39a1f', shape: 'crescent' },
-    chicken: { name: 'Chicken', price: 40, color: 0xf2cfae, css: '#f2cfae', tag: '#cf3f25', shape: 'round' },
+  const FOODS = {
+    veg:        { name: 'Veg Momos',     short: 'Veg',     count: '×5', price: 30, color: 0xe9f2cc, css: '#e9f2cc', tag: '#4f9a35', kind: 'momo', shape: 'round' },
+    paneer:     { name: 'Paneer Momos',  short: 'Paneer',  count: '×5', price: 50, color: 0xfff0c2, css: '#fff0c2', tag: '#e39a1f', kind: 'momo', shape: 'crescent' },
+    chicken:    { name: 'Chicken Momos', short: 'Chicken', count: '×5', price: 40, color: 0xf2cfae, css: '#f2cfae', tag: '#cf3f25', kind: 'momo', shape: 'round' },
+    springroll: { name: 'Spring Rolls',  short: 'Spring Rolls', count: '×3', price: 40, color: 0xe0a046, css: '#e5a64a', tag: '#c8781e', kind: 'roll' },
+    noodles:    { name: 'Hakka Noodles', short: 'Noodles', count: '', price: 60, color: 0xf2cf6a, css: '#f2cf6a', tag: '#8a5a38', kind: 'noodles' },
   };
-  const MOMO_KEYS = Object.keys(MOMOS);
+  const FOOD_KEYS = Object.keys(FOODS);
+  const STEAMER_KEYS = ['veg', 'paneer', 'chicken'];
   const SAUCES = {
     red:  { name: 'Spicy Red Chutney', short: 'Spicy Red', color: 0xd9361f, css: '#d9361f' },
     mayo: { name: 'Creamy Mayo',       short: 'Mayo',      color: 0xfbf2d6, css: '#fbf1d2' },
@@ -42,10 +45,13 @@
   // The player stands behind the counter looking toward +z, so screen-left is +x.
   const COUNTER_Y = 1.19;
   const LAYOUT = {
-    steamers: { veg: V(2.3, COUNTER_Y, -0.68), paneer: V(1.62, COUNTER_Y, -0.68), chicken: V(0.94, COUNTER_Y, -0.68) },
-    plates: V(0.15, COUNTER_Y, -0.72),
-    prep: V(-0.65, COUNTER_Y, -0.55),
-    sauces: { red: V(-1.45, COUNTER_Y, -0.72), mayo: V(-1.95, COUNTER_Y, -0.72), mint: V(-2.45, COUNTER_Y, -0.72) },
+    food: {
+      veg: V(2.78, COUNTER_Y, -0.7), paneer: V(2.22, COUNTER_Y, -0.7), chicken: V(1.66, COUNTER_Y, -0.7),
+      springroll: V(1.02, COUNTER_Y, -0.7), noodles: V(0.32, COUNTER_Y, -0.7),
+    },
+    plates: V(-0.42, COUNTER_Y, -0.74),
+    prep: V(-1.14, COUNTER_Y, -0.55),
+    sauces: { red: V(-1.86, COUNTER_Y, -0.74), mayo: V(-2.34, COUNTER_Y, -0.74), mint: V(-2.82, COUNTER_Y, -0.74) },
   };
   const SLOT_X = [1.8, 0, -1.8]; // screen left → right from behind the counter
   const SLOT_Z = 1.2;
@@ -54,6 +60,9 @@
   const CUST_SCALE = 1.12;
   const DAY_LENGTH = 120;
   const MOMO_LOCAL = [V(0.13, 0, -0.07), V(0.13, 0, 0.09), V(0.0, 0, -0.12), V(0.0, 0, 0.12), V(0.05, 0.075, 0.01)];
+  const ROLL_LOCAL = [V(0.17, 0.045, 0), V(0.06, 0.045, 0), V(0.115, 0.13, 0)];
+  const NOODLE_LOCAL = [V(0.07, 0.005, 0)];
+  const pieceLayout = (type) => ({ momo: MOMO_LOCAL, roll: ROLL_LOCAL, noodles: NOODLE_LOCAL })[FOODS[type].kind];
   const SAUCE_LOCAL = [V(-0.15, 0.012, -0.07), V(-0.15, 0.012, 0.09)];
 
   // ---------------------------------------------------------------- renderer
@@ -63,7 +72,7 @@
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.1;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene();
@@ -76,7 +85,7 @@
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // gameplay: keep the whole counter in view horizontally
-    const hfov = 92 * Math.PI / 180;
+    const hfov = 96 * Math.PI / 180;
     CAM.povFov = clamp(2 * Math.atan(Math.tan(hfov / 2) / camera.aspect) * 180 / Math.PI, 52, 88);
     // title: fit the diorama (≈17 units wide) in a narrow-lens view
     const tHalf = Math.atan(Math.tan(CAM.titleFov * Math.PI / 360) * camera.aspect);
@@ -195,11 +204,14 @@
   function buildMaterials() {
     MAT.wood = mat(C.wood, { map: painted('#6b4026', 26) });
     MAT.cream = mat(C.cream, { map: painted('#fbeed3', 16) });
-    MAT.metal = mat(C.metal, { roughness: 0.45, metalness: 0.35 });
-    MAT.metalD = mat(0x8fa3aa, { roughness: 0.5, metalness: 0.3 });
+    MAT.metal = mat(0xd6e0e4, { roughness: 0.28, metalness: 0.85 });
+    MAT.metalD = mat(0x9aaab0, { roughness: 0.35, metalness: 0.8 });
+    MAT.wok = mat(0x2b2626, { roughness: 0.35, metalness: 0.7, side: THREE.DoubleSide });
+    MAT.roll = mat(0xffffff, { map: painted('#d9973c', 50), roughness: 0.55 });
+    MAT.noodle = mat(0xf0c95c, { roughness: 0.5 });
     MAT.stove = mat(0x2e2a2a);
     MAT.paper = mat(0xfffaf0, { side: THREE.DoubleSide, roughness: 0.95 });
-    MAT.bowl = mat(C.metal, { side: THREE.DoubleSide, metalness: 0.35, roughness: 0.4 });
+    MAT.bowl = mat(0xd6e0e4, { side: THREE.DoubleSide, metalness: 0.85, roughness: 0.25 });
     MAT.eye = mat(0x1e1410, { roughness: 0.3 });
     MAT.mouth = mat(0x5a2318);
     MAT.mouthO = mat(0x7a2a20);
@@ -207,7 +219,7 @@
     MAT.green = mat(0x4f9a35);
     MAT.orangeSpeck = mat(0xd9692b);
     MAT.hit = new THREE.MeshBasicMaterial({ visible: false });
-    MOMO_KEYS.forEach((k) => (MAT['momo_' + k] = mat(MOMOS[k].color, { roughness: 0.7 })));
+    STEAMER_KEYS.forEach((k) => (MAT['momo_' + k] = mat(FOODS[k].color, { roughness: 0.6 })));
     SAUCE_KEYS.forEach((k) => (MAT['sauce_' + k] = mat(SAUCES[k].color, { roughness: 0.35 })));
   }
 
@@ -282,10 +294,60 @@
     GEO.speck = new THREE.SphereGeometry(0.012, 6, 4);
     GEO.dollop = new THREE.SphereGeometry(0.06, 18, 10);
     GEO.dollopTip = new THREE.ConeGeometry(0.03, 0.05, 10);
+    // spring roll: chunky capsule lying along z, with crimped ends
+    GEO.roll = new THREE.CapsuleGeometry(0.048, 0.2, 6, 14);
+    GEO.roll.rotateX(Math.PI / 2);
+    // noodles: a tangle of tubes merged into one geometry
+    const tubes = [];
+    for (let i = 0; i < 26; i++) {
+      const pts = [];
+      const a0 = srand() * TAU, r0 = 0.03 + srand() * 0.1;
+      for (let k = 0; k < 7; k++) {
+        const a = a0 + k * (0.9 + srand() * 0.6), r = r0 + Math.sin(k * 1.7 + i) * 0.04;
+        pts.push(V(Math.cos(a) * r, 0.015 + Math.max(0, 0.11 - r * 0.7) * (k / 6) + srand() * 0.04, Math.sin(a) * r));
+      }
+      tubes.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.009, 5, false));
+    }
+    GEO.noodles = mergeGeos(tubes);
+    GEO.bit = new THREE.BoxGeometry(0.035, 0.012, 0.02);
+  }
+  function mergeGeos(list) {
+    const pos = [], nor = [];
+    list.forEach((g) => {
+      const n = g.index ? g.toNonIndexed() : g;
+      pos.push(...n.attributes.position.array);
+      nor.push(...n.attributes.normal.array);
+    });
+    const out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    return out;
+  }
+  // one serving piece of any food (momo / spring roll / noodle pile)
+  function makePiece(type, i) {
+    const k = FOODS[type].kind;
+    if (k === 'momo') { const m = makeMomo(type, i === 4); m.rotation.y = i === 4 ? Math.PI : rand(0, TAU); return m; }
+    const g = new THREE.Group();
+    if (k === 'roll') {
+      M(GEO.roll, MAT.roll, { parent: g });
+      [-1, 1].forEach((s) => M(new THREE.TorusGeometry(0.036, 0.012, 6, 12), MAT.roll, { parent: g, pos: [0, 0, s * 0.13] }));
+      g.rotation.y = rand(-0.12, 0.12);
+      if (i === 2) {
+        [-1, 1].forEach((s) => M(new THREE.SphereGeometry(0.008, 6, 4), MAT.eye, { parent: g, pos: [s * 0.022, 0.03, 0.15], cast: false }));
+        g.rotation.y = 0;
+      }
+      return g;
+    }
+    // noodles
+    M(GEO.noodles, MAT.noodle, { parent: g, scale: [1.25, 1.1, 1.25] });
+    const bits = [0x5aaa3c, 0xe8742a, 0xd9361f, 0x5aaa3c, 0xe8742a, 0x8fcf5a];
+    bits.forEach((c, j) => M(GEO.bit, mat(c), { parent: g, pos: [Math.cos(j * 1.1) * 0.08, 0.07 + (j % 3) * 0.025, Math.sin(j * 1.1) * 0.08], rot: [rand(0, 3), rand(0, 3), 0] }));
+    M(new THREE.CylinderGeometry(0.005, 0.005, 0.05, 4), mat(0x5aaa3c), { parent: g, pos: [0, 0.15, 0], rot: [0.3, 0, 0.2] });
+    return g;
   }
 
   function makeMomo(type, face) {
-    const def = MOMOS[type];
+    const def = FOODS[type];
     const g = new THREE.Group();
     const m = M(def.shape === 'crescent' ? GEO.crescentMomo : GEO.roundMomo, MAT['momo_' + type], { parent: g });
     if (type === 'veg') {
@@ -351,14 +413,37 @@
 
   // ---------------------------------------------------------------- lights
   function buildLights() {
-    scene.add(new THREE.HemisphereLight(0xb4bcff, 0x6b5040, 0.6));
-    const sun = new THREE.DirectionalLight(0xffe6c8, 1.15);
+    // soft image-based light: a dusky sky dome with warm lantern glows, baked into reflections
+    const pm = new THREE.PMREMGenerator(renderer);
+    const es = new THREE.Scene();
+    const skyT = canvasTex(16, 256, (x, w, h) => {
+      const g = x.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#3a3466'); g.addColorStop(0.45, '#6a5a8a'); g.addColorStop(0.55, '#b0805a'); g.addColorStop(1, '#4a3428');
+      x.fillStyle = g; x.fillRect(0, 0, w, h);
+    });
+    es.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide })));
+    [[6, 4, 8, 0xffb060], [-7, 5, 4, 0xffd090], [0, 9, -6, 0xffe0b0], [-4, 3, -9, 0xff9050]].forEach(([x, y, z, c]) => {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(1.6, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(2.2) }));
+      b.position.set(x, y, z); es.add(b);
+    });
+    scene.environment = pm.fromScene(es, 0.04).texture;
+    scene.add(new THREE.HemisphereLight(0xb4bcff, 0x6b5040, 0.32));
+    // warm stall light spilling forward onto customers' faces
+    const spill = new THREE.DirectionalLight(0xffd2a0, 0.55);
+    spill.position.set(0.5, 5, -7); spill.target.position.set(0, 1, 2);
+    scene.add(spill, spill.target);
+    // cool rim light from the street side so silhouettes pop
+    const rim = new THREE.DirectionalLight(0x8fa8ff, 0.45);
+    rim.position.set(4, 6, 12);
+    scene.add(rim);
+    const sun = new THREE.DirectionalLight(0xffe6c8, 1.0);
     sun.position.set(-6, 12, 8);
     sun.target.position.set(0, 0, 0);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.radius = 4;
-    Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 });
+    Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 45 });
+    sun.shadow.mapSize.set(4096, 4096);
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target);
@@ -366,7 +451,8 @@
 
   // ---------------------------------------------------------------- world
   const interactives = [];
-  const PROPS = { steamers: {}, sauces: {}, plates: null, prepRing: null };
+  const PROPS = { food: {}, sauces: {}, plates: null, prepRing: null };
+  let opposite;
   const swingers = [];
   const emitters = [];
   let mascot, vendor;
@@ -395,13 +481,13 @@
       const cols = ['#a9a294', '#9d9586', '#b3ab9b', '#958d7e'];
       for (let r = 0; r < 4; r++) for (let c = -1; c < 4; c++) { x.fillStyle = cols[(r * 3 + c + 8) % 4]; rr(x, c * 64 + (r % 2) * 32 + 3, r * 64 + 3, 58, 58, 8); x.fill(); }
     }, [8, 3]);
-    M(rbox(17, 1.2, 11, 0.25), mat(C.earth, { map: painted('#5a3a2a', 30) }), { pos: [0, -0.62, 0.6] });
-    M(rbox(17.2, 0.22, 11.2, 0.1), mat(C.grass, { map: painted('#98ad48', 30) }), { pos: [0, -0.06, 0.6] });
+    M(rbox(17, 1.2, 12.6, 0.25), mat(C.earth, { map: painted('#5a3a2a', 30) }), { pos: [0, -0.62, 1.4] });
+    M(rbox(17.2, 0.22, 12.8, 0.1), mat(C.grass, { map: painted('#98ad48', 30) }), { pos: [0, -0.06, 1.4] });
     M(new THREE.PlaneGeometry(15.6, 4.2), mat(0xffffff, { map: tiles }), { rot: [-Math.PI / 2, 0, 0], pos: [0, 0.06, 2.35], cast: false });
     // grass tufts & flowers around the edges
     for (let i = 0; i < 70; i++) {
-      const x = rand(-8.2, 8.2), z = rand(-4.6, 5.9);
-      if ((z > 0.15 && z < 4.55) || (Math.abs(x) < 3.7 && z < 0.4)) continue;
+      const x = rand(-8.2, 8.2), z = rand(-4.6, 7.4);
+      if ((z > 0.15 && z < 4.55) || (Math.abs(x) < 3.9 && z < 0.4) || z > 5.2) continue;
       M(new THREE.ConeGeometry(0.09, 0.28, 5), mat(srand() < 0.5 ? C.grassD : 0x9fd05a), { pos: [x, 0.18, z], rot: [rand(-0.3, 0.3), 0, rand(-0.3, 0.3)] });
       if (srand() < 0.25) M(new THREE.SphereGeometry(0.07, 8, 6), mat(srand() < 0.5 ? 0xfff6e6 : 0xf6a6b8), { pos: [x + 0.1, 0.12, z + 0.1] });
     }
@@ -415,7 +501,7 @@
     const planks = canvasTex(256, 64, (x) => {
       for (let i = 0; i < 8; i++) { x.fillStyle = ['#a86b3e', '#b5774a', '#9c6237'][i % 3]; x.fillRect(i * 32, 0, 32, 64); x.fillStyle = 'rgba(60,30,15,.5)'; x.fillRect(i * 32 + 30, 0, 2, 64); }
     }, [3, 1]);
-    M(rbox(7, 0.3, 3.6, 0.08), mat(C.woodL, { map: planks }), { ...P, pos: [0, 0.15, -2.3] });
+    M(rbox(7.4, 0.3, 3.6, 0.08), mat(C.woodL, { map: planks }), { ...P, pos: [0, 0.15, -2.3] });
     // half-timbered back wall
     M(rbox(6.8, 3.2, 0.3, 0.06), MAT.cream, { ...P, pos: [0, 1.9, -3.95] });
     [[-3.25, 1.9, 0.26, 3.4], [3.25, 1.9, 0.26, 3.4], [0, 3.45, 6.9, 0.26], [0, 0.42, 6.9, 0.22], [-1.1, 1.9, 0.18, 3.2], [1.1, 1.9, 0.18, 3.2]]
@@ -432,7 +518,7 @@
     M(new THREE.CylinderGeometry(0.18, 0.13, 0.28, 12), mat(0x4f8fd6), { ...P, pos: [2.65, 2.4, -3.6] });
     for (let i = 0; i < 5; i++) M(new THREE.SphereGeometry(0.14, 10, 8), mat(0x5aa83a), { ...P, pos: [2.65 + Math.cos(i * 1.3) * 0.12, 2.65 + (i % 2) * 0.1, -3.6 + Math.sin(i * 1.3) * 0.12], scale: [1, 0.7, 1] });
     // front posts
-    [-3.25, 3.25].forEach((x) => M(rbox(0.26, 2.0, 0.26, 0.06), MAT.wood, { ...P, pos: [x, 1.1, -0.15] }));
+    [-3.5, 3.5].forEach((x) => M(rbox(0.26, 2.0, 0.26, 0.06), MAT.wood, { ...P, pos: [x, 1.1, -0.15] }));
     // striped scalloped awning
     const aw = new THREE.Group();
     aw.position.set(0, 3.75, -2.75); aw.rotation.x = 0.38; stall.add(aw);
@@ -450,18 +536,31 @@
     mascot.position.set(2.55, 4.85, -3.65);
     stall.add(mascot);
     // counter
-    M(rbox(6.0, 1.05, 1.1, 0.07), mat(C.orange, { map: painted('#ee8a32', 22) }), { ...P, pos: [0, 0.55, -0.55] });
+    M(rbox(6.6, 1.05, 1.1, 0.07), mat(C.orange, { map: painted('#ee8a32', 22) }), { ...P, pos: [0, 0.55, -0.55] });
     M(new THREE.PlaneGeometry(4.2, 0.82), mat(0xffffff, { map: signTex('Momo Mia', 1024, 200, '#fbeed3', '#e2621f', 120, true) }), { ...P, pos: [0, 0.55, 0.012], cast: false });
     const top = canvasTex(512, 128, (x) => {
       for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? '#e0a463' : '#e8ae6e'; x.fillRect(0, i * 32, 512, 31); x.fillStyle = 'rgba(110,60,25,.45)'; x.fillRect(0, i * 32 + 31, 512, 1); }
     });
-    M(rbox(6.3, 0.14, 1.35, 0.05), mat(0xffffff, { map: top }), { ...P, pos: [0, 1.12, -0.55] });
+    M(rbox(6.9, 0.14, 1.35, 0.05), mat(0xffffff, { map: top }), { ...P, pos: [0, 1.12, -0.55] });
+    // vendor-side cabinet (what you see under the counter while serving)
+    const cab = canvasTex(1024, 160, (x, w, h) => {
+      x.fillStyle = '#8a5434'; x.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6; i++) {
+        const X = 14 + i * 168;
+        rr(x, X, 14, 154, h - 28, 10); x.fillStyle = i % 2 ? '#a8693f' : '#9e6239'; x.fill();
+        x.strokeStyle = '#5a3424'; x.lineWidth = 5; x.stroke();
+        x.fillStyle = '#f2c14e'; x.beginPath(); x.arc(X + (i % 2 ? 20 : 134), h / 2, 7, 0, TAU); x.fill();
+        x.strokeStyle = 'rgba(255,220,170,.18)'; x.lineWidth = 3;
+        for (let k = 0; k < 4; k++) { x.beginPath(); x.moveTo(X + 10, 34 + k * 24); x.lineTo(X + 144, 30 + k * 24); x.stroke(); }
+      }
+    });
+    M(new THREE.PlaneGeometry(6.5, 0.98), mat(0xffffff, { map: cab, roughness: 0.8 }), { ...P, pos: [0, 0.55, -1.112], rot: [0, Math.PI, 0], cast: false });
     // lanterns + hanging bulb
-    lantern(-3.0, 2.75, -1.55, 0xe8402a, stall);
-    lantern(3.0, 2.75, -1.55, 0xff9a3a, stall);
-    M(new THREE.CylinderGeometry(0.008, 0.008, 0.9, 4), mat(0x222222), { ...P, pos: [-0.65, 3.15, -1.5], cast: false });
-    M(new THREE.SphereGeometry(0.09, 12, 10), mat(0xfff0b0, { emissive: 0xffe08a, emissiveIntensity: 2 }), { ...P, pos: [-0.65, 2.65, -1.5], cast: false });
-    glow(V(-0.65, 2.65, -1.5), 0xffc070, 1.4, 2.0, stall);
+    lantern(-3.25, 2.75, -1.55, 0xe8402a, stall);
+    lantern(3.25, 2.75, -1.55, 0xff9a3a, stall);
+    M(new THREE.CylinderGeometry(0.008, 0.008, 0.6, 4), mat(0x222222), { ...P, pos: [-1.14, 3.55, -2.4], cast: false });
+    M(new THREE.SphereGeometry(0.09, 12, 10), mat(0xfff0b0, { emissive: 0xffe08a, emissiveIntensity: 2 }), { ...P, pos: [-1.14, 3.22, -2.4], cast: false });
+    glow(V(-1.14, 3.22, -2.4), 0xffc070, 1.4, 2.0, stall);
   }
   function lantern(x, y, z, color, parent) {
     const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g);
@@ -488,17 +587,21 @@
     labelBox(w, w * 0.4, 0.04, t, C.creamD, { parent, pos: [0, y, zFront], rot: [-0.2, 0, 0] });
   }
 
+  function flames(g, r) {
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU;
+      M(new THREE.ConeGeometry(0.025, 0.06, 6), basic(0x5fa8ff, { transparent: true, opacity: 0.85 }), { parent: g, pos: [Math.cos(a) * r, 0.1, Math.sin(a) * r], cast: false });
+    }
+  }
   function buildCounterProps() {
     const labels = { veg: 'VEG', paneer: 'PANEER', chicken: 'CHICKEN' };
-    MOMO_KEYS.forEach((type) => {
+    STEAMER_KEYS.forEach((type) => {
       const g = new THREE.Group();
-      g.position.copy(LAYOUT.steamers[type]);
+      g.position.copy(LAYOUT.food[type]);
       scene.add(g);
+      g.scale.setScalar(0.88);
       M(new THREE.CylinderGeometry(0.27, 0.29, 0.08, 20), MAT.stove, { parent: g, pos: [0, 0.04, 0] });
-      for (let i = 0; i < 6; i++) {
-        const a = i / 6 * TAU;
-        M(new THREE.ConeGeometry(0.025, 0.06, 6), basic(0x5fa8ff, { transparent: true, opacity: 0.85 }), { parent: g, pos: [Math.cos(a) * 0.19, 0.1, Math.sin(a) * 0.19], cast: false });
-      }
+      flames(g, 0.19);
       for (let i = 0; i < 2; i++) {
         M(new THREE.CylinderGeometry(0.3, 0.3, 0.15, 24), MAT.metal, { parent: g, pos: [0, 0.16 + i * 0.16, 0] });
         M(new THREE.TorusGeometry(0.3, 0.016, 6, 24), MAT.metalD, { parent: g, pos: [0, 0.235 + i * 0.16, 0], rot: [Math.PI / 2, 0, 0] });
@@ -518,11 +621,46 @@
       M(new THREE.TorusGeometry(0.3, 0.016, 6, 24), MAT.metalD, { parent: lid, pos: [0, 0.155, 0], rot: [Math.PI / 2, 0, 0] });
       M(new THREE.SphereGeometry(0.31, 24, 10, 0, TAU, 0, Math.PI / 2), MAT.metal, { parent: lid, pos: [0, 0.155, 0], scale: [1, 0.45, 1] });
       M(new THREE.SphereGeometry(0.05, 10, 8), MAT.wood, { parent: lid, pos: [0, 0.3, 0] });
-      propLabels(labels[type], MOMOS[type].tag, g, 0.12, -0.38, 0.38, 0.5);
+      propLabels(labels[type], FOODS[type].tag, g, 0.12, -0.38, 0.38, 0.5);
       g.userData.lid = lid;
-      setInteract(g, 'steamer', type, new THREE.CylinderGeometry(0.36, 0.36, 0.9, 12), V(0, 0.42, 0));
-      PROPS.steamers[type] = g;
+      setInteract(g, 'food', type, new THREE.CylinderGeometry(0.36, 0.36, 0.9, 12), V(0, 0.42, 0));
+      PROPS.food[type] = g;
     });
+
+    // spring roll fry tray
+    {
+      const g = new THREE.Group();
+      g.position.copy(LAYOUT.food.springroll);
+      scene.add(g);
+      M(rbox(0.52, 0.08, 0.44, 0.03), MAT.metal, { parent: g, pos: [0, 0.04, 0] });
+      M(new THREE.PlaneGeometry(0.44, 0.36), mat(0xfff6e0, { roughness: 1 }), { parent: g, pos: [0, 0.085, 0], rot: [-Math.PI / 2, 0, 0.08] });
+      const rolls = new THREE.Group(); g.add(rolls);
+      [[-0.12, 0.13], [0, 0.13], [0.12, 0.13], [-0.06, 0.22], [0.06, 0.22]].forEach(([x, y]) => {
+        const r = makePiece('springroll', 0); r.position.set(x, y - 0.0, 0); r.rotation.y = rand(-0.08, 0.08); rolls.add(r);
+      });
+      propLabels('ROLLS', FOODS.springroll.tag, g, 0.06, -0.3, 0.3, 0.42);
+      g.userData.rolls = rolls;
+      setInteract(g, 'food', 'springroll', new THREE.BoxGeometry(0.6, 0.45, 0.55), V(0, 0.18, 0));
+      PROPS.food.springroll = g;
+    }
+    // noodle wok on a burner
+    {
+      const g = new THREE.Group();
+      g.position.copy(LAYOUT.food.noodles);
+      scene.add(g);
+      M(new THREE.CylinderGeometry(0.25, 0.27, 0.08, 20), MAT.stove, { parent: g, pos: [0, 0.04, 0] });
+      flames(g, 0.15);
+      const wok = new THREE.Group(); wok.position.set(0, 0.2, 0); g.add(wok);
+      const wp = [[0, -0.1], [0.08, -0.095], [0.17, -0.06], [0.24, 0.0], [0.27, 0.05], [0.265, 0.055], [0.235, 0.005], [0.165, -0.05], [0.08, -0.083], [0, -0.087]].map((a) => new THREE.Vector2(a[0], a[1]));
+      M(new THREE.LatheGeometry(wp, 32), MAT.wok, { parent: wok });
+      M(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 8), MAT.wood, { parent: wok, pos: [0, 0.04, -0.42], rot: [Math.PI / 2 - 0.25, 0, 0] });
+      M(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 6), MAT.metalD, { parent: wok, pos: [0, 0.035, -0.29], rot: [Math.PI / 2, 0, 0] });
+      const pile = makePiece('noodles', 0); pile.position.set(0, -0.085, 0); pile.scale.setScalar(1.25); wok.add(pile);
+      propLabels('NOODLES', FOODS.noodles.tag, g, 0.1, -0.33, 0.33, 0.46);
+      g.userData.wok = wok;
+      setInteract(g, 'food', 'noodles', new THREE.CylinderGeometry(0.34, 0.34, 0.5, 12), V(0, 0.2, 0));
+      PROPS.food.noodles = g;
+    }
 
     // paper plate stack
     const ps = new THREE.Group();
@@ -573,7 +711,7 @@
       M(rbox(0.55, 0.09, 0.55, 0.04), mat(c), { parent: g, pos: [0, 0.5, 0] });
       [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => M(new THREE.CylinderGeometry(0.035, 0.045, 0.48, 6), mat(c), { parent: g, pos: [a * 0.2, 0.24, b * 0.2] }));
     };
-    stool(-5.2, 4.9, 0xa86b3e); stool(-6.2, 5.4, 0x4f8fd6); stool(5.6, 5.2, 0xa86b3e); stool(6.5, 4.8, 0xd94a3a);
+    stool(-5.0, 4.75, 0xa86b3e); stool(-6.3, 4.85, 0x4f8fd6); stool(5.2, 4.75, 0xa86b3e); stool(6.5, 4.85, 0xd94a3a);
     // trash bin
     M(new THREE.CylinderGeometry(0.26, 0.22, 0.6, 16, 1, true), mat(0x5fb3a3, { side: THREE.DoubleSide }), { pos: [4.0, 0.35, -0.3] });
     // potted plant
@@ -613,8 +751,121 @@
         glow(V(p.x, p.y - 0.06, p.z), c, 0.5);
       });
     };
-    strand(V(-3.25, 2.1, -0.15), V(-5.0, 3.6, 0.6));
-    strand(V(3.25, 2.1, -0.15), V(5.0, 3.6, 0.6));
+    buildStreetLife();
+    buildOpposite();
+    strand(V(-3.5, 2.1, -0.15), V(-5.0, 3.6, 0.6));
+    strand(V(3.5, 2.1, -0.15), V(5.0, 3.6, 0.6));
+  }
+
+  // people eating on stools, a sleepy cat, a parked scooter, stars & moon
+  const eaters = [];
+  function buildStreetLife() {
+    [[-5.0, 4.75, 'veg'], [5.2, 4.75, 'noodles']].forEach(([x, z, food]) => {
+      const ch = makeCharacter();
+      ch.root.position.set(x, 0.38, z);
+      ch.root.rotation.y = Math.PI + (x < 0 ? 0.35 : -0.35);
+      ch.root.scale.setScalar(1.1);
+      ch.legs.forEach((l) => (l.rotation.x = -1.35));
+      setMood(ch, 'happy');
+      scene.add(ch.root);
+      const plate = new THREE.Group(); plate.position.set(0, 0.62, 0.32); ch.root.add(plate);
+      M(GEO.plate, MAT.paper, { parent: plate, scale: 0.7 });
+      pieceLayout(food).forEach((lp, i) => { const m = makePiece(food, i); m.position.copy(lp).multiplyScalar(0.7); m.scale.multiplyScalar(0.7); plate.add(m); });
+      ch.arms.forEach((a) => (a.rotation.x = -0.9));
+      eaters.push({ ch, t: rand(0, 5) });
+    });
+    // sleepy cat on the veg crate
+    const cat = new THREE.Group(); cat.position.set(4.5, 0.62, -2.3); cat.rotation.y = -0.6; scene.add(cat);
+    const fur = mat(0xe8a35a, { map: painted('#e8a35a', 30) });
+    M(GEO.sphere, fur, { parent: cat, scale: [0.24, 0.13, 0.17], pos: [0, 0.12, 0] });
+    M(GEO.sphere, fur, { parent: cat, scale: 0.12, pos: [0.2, 0.15, 0.04] });
+    [-1, 1].forEach((k) => M(new THREE.ConeGeometry(0.04, 0.08, 4), fur, { parent: cat, pos: [0.22, 0.27, 0.04 + k * 0.06], rot: [k * 0.3, 0, -0.2] }));
+    M(new THREE.TorusGeometry(0.14, 0.03, 6, 12, Math.PI * 1.2), fur, { parent: cat, pos: [-0.18, 0.08, 0.06], rot: [Math.PI / 2, 0, 0.5] });
+    [-1, 1].forEach((k) => M(new THREE.TorusGeometry(0.018, 0.006, 4, 8, Math.PI), MAT.eye, { parent: cat, pos: [0.3, 0.16, 0.04 + k * 0.045], rot: [0, Math.PI / 2, Math.PI] }));
+    G.cat = cat;
+    // parked scooter
+    const sc = new THREE.Group(); sc.position.set(-6.9, 0.06, 3.2); sc.rotation.y = 1.3; scene.add(sc);
+    const scm = mat(0x5fb3a3, { roughness: 0.35, metalness: 0.2 });
+    M(rbox(0.9, 0.35, 0.36, 0.12), scm, { parent: sc, pos: [0, 0.45, 0] });
+    M(rbox(0.45, 0.1, 0.32, 0.05), mat(0x3a2a22), { parent: sc, pos: [-0.12, 0.66, 0] });
+    M(rbox(0.12, 0.6, 0.3, 0.05), scm, { parent: sc, pos: [0.42, 0.62, 0], rot: [0, 0, -0.25] });
+    M(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 6), MAT.metalD, { parent: sc, pos: [0.5, 0.95, 0], rot: [Math.PI / 2, 0, 0] });
+    [-0.35, 0.42].forEach((x) => M(new THREE.TorusGeometry(0.14, 0.055, 8, 16), mat(0x222222), { parent: sc, pos: [x, 0.17, 0] }));
+    M(new THREE.SphereGeometry(0.06, 8, 6), mat(0xfff0b0, { emissive: 0xffe08a, emissiveIntensity: 1.2 }), { parent: sc, pos: [0.52, 0.8, 0], cast: false });
+    // stars + moon
+    const sp = [];
+    for (let i = 0; i < 260; i++) {
+      const a = rand(-1.2, 1.2) + Math.PI / 2, e = rand(0.15, 1.1), r = 60;
+      sp.push(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r * 0.8 + 4, Math.sin(a) * Math.cos(e) * r * 0.9 + (srand() < 0.5 ? 10 : -30));
+    }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+    scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xfff4d6, size: 0.25, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false })));
+    const moon = M(new THREE.SphereGeometry(2.2, 24, 16), basic(0xfff1c8), { pos: [-16, 24, 40], cast: false, recv: false });
+    glow(moon.position, 0xffe7b0, 14);
+  }
+  function animateStreetLife(dt) {
+    eaters.forEach((e) => {
+      e.t += dt;
+      animateBlink(e.ch, dt);
+      const bite = Math.max(0, Math.sin(e.t * 1.6));
+      e.ch.arms[1].rotation.x = -0.9 - bite * 1.1;
+      e.ch.head.rotation.x = -0.25 + bite * 0.12;
+    });
+    if (G.cat) G.cat.scale.y = 1 + Math.sin(G.time * 2) * 0.04;
+  }
+
+  // shops across the street — they pop up like a storybook page when you step behind the counter
+  function buildOpposite() {
+    opposite = new THREE.Group();
+    opposite.position.set(0, 0, 6.1);
+    scene.add(opposite);
+    const shops = [
+      { x: -6.3, w: 3.0, h: 3.6, wall: '#f3dcb0', aw: [0xd9482a, 0xfbeed3], sign: 'CHAI', sc: '#3f8f8a' },
+      { x: -3.0, w: 3.2, h: 4.3, wall: '#e9c9a0', aw: [0x4f8fd6, 0xfbeed3], sign: 'SWEETS', sc: '#c2461b' },
+      { x: 0.35, w: 3.2, h: 3.8, wall: '#f6e3c0', aw: [0x5aaa3c, 0xfbeed3], sign: 'PAAN', sc: '#4f9a35' },
+      { x: 3.7, w: 3.2, h: 4.5, wall: '#ecd0a8', aw: [0xf2b33d, 0xfbeed3], sign: 'BOOKS', sc: '#6a5ad0' },
+      { x: 6.75, w: 2.6, h: 3.4, wall: '#f3dcb0', aw: [0xb06cc9, 0xfbeed3], sign: 'TAILOR', sc: '#b0389a' },
+    ];
+    shops.forEach((o, si) => {
+      const g = new THREE.Group(); g.position.set(o.x, 0, 0); opposite.add(g);
+      M(rbox(o.w, o.h, 1.2, 0.06), mat(0xffffff, { map: painted(o.wall, 18) }), { parent: g, pos: [0, o.h / 2, 0.2] });
+      // dark timber frame on the street-facing (−z) side
+      [[-o.w / 2 + 0.08, o.h / 2, 0.16, o.h], [o.w / 2 - 0.08, o.h / 2, 0.16, o.h], [0, o.h - 0.08, o.w, 0.16], [0, 2.15, o.w, 0.14]]
+        .forEach(([x, y, w, h]) => M(rbox(w, h, 0.12, 0.03), MAT.wood, { parent: g, pos: [x, y, -0.42] }));
+      // roof
+      M(rbox(o.w + 0.3, 0.22, 1.6, 0.06), mat(si % 2 ? 0x7a4a6a : 0x5a4a7a, { map: painted(si % 2 ? '#7a4a6a' : '#5a4a7a', 20) }), { parent: g, pos: [0, o.h + 0.08, 0.2], rot: [0.12, 0, 0] });
+      // glowing shop window + door
+      const win = M(rbox(o.w * 0.5, 1.2, 0.08, 0.03), mat(0xffd28a, { emissive: 0xffb050, emissiveIntensity: 0.9 }), { parent: g, pos: [-o.w * 0.15, 1.15, -0.4], cast: false });
+      void win;
+      for (let k = 0; k < 3; k++) M(new THREE.SphereGeometry(0.1, 8, 6), mat([0xd9482a, 0x5aaa3c, 0xf2b33d][k]), { parent: g, pos: [-o.w * 0.15 - 0.4 + k * 0.4, 0.75, -0.48] });
+      M(rbox(0.7, 1.5, 0.08, 0.03), mat(0x6b4026, { map: painted('#6b4026', 24) }), { parent: g, pos: [o.w * 0.28, 0.8, -0.4] });
+      M(new THREE.SphereGeometry(0.035, 8, 6), mat(0xf2c14e, { metalness: 0.8, roughness: 0.3 }), { parent: g, pos: [o.w * 0.28 - 0.22, 0.8, -0.46] });
+      // upstairs window with warm light
+      M(rbox(0.7, 0.6, 0.08, 0.03), mat(0xffe0a0, { emissive: 0xffc070, emissiveIntensity: 0.7 }), { parent: g, pos: [0, 2.85, -0.4], cast: false });
+      M(rbox(0.86, 0.08, 0.2, 0.02), MAT.wood, { parent: g, pos: [0, 2.52, -0.48] });
+      for (let k = 0; k < 3; k++) M(new THREE.SphereGeometry(0.09, 8, 6), mat(0x5aa83a), { parent: g, pos: [-0.25 + k * 0.25, 2.62, -0.5] });
+      // striped awning
+      const aw = new THREE.Group(); aw.position.set(0, 2.1, -0.55); aw.rotation.x = -0.45; g.add(aw);
+      const n = Math.round(o.w / 0.5);
+      for (let k = 0; k < n; k++) M(rbox(o.w / n, 0.05, 0.8, 0.02), mat(o.aw[k % 2]), { parent: aw, pos: [-o.w / 2 + (k + 0.5) * o.w / n, 0, -0.35] });
+      // sign
+      labelBox(Math.min(1.8, o.w * 0.6), 0.45, 0.08, signTex(o.sign, 512, 128, '#fff6e6', o.sc, 72), 0x6b4026, { parent: g, pos: [0, 2.32 + 0.0, -0.5], rot: [0, Math.PI, 0] });
+      glow(V(-o.w * 0.15, 1.2, -0.7), 0xffb050, 1.6, 0, g);
+    });
+    // bunting across the shop fronts
+    const cols = [0xd9482a, 0xf2b33d, 0x5aaa3c, 0x4f8fd6, 0xfbeed3, 0xb06cc9];
+    const flagGeo = new THREE.BufferGeometry();
+    flagGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.12, 0, 0, 0.12, 0, 0, 0, -0.24, 0], 3));
+    flagGeo.computeVertexNormals();
+    for (let row = 0; row < 2; row++) {
+      const y0 = 3.35 + row * 0.25, zz = -0.75 - row * 0.15;
+      const pts = [];
+      for (let i = 0; i <= 40; i++) { const t = i / 40; pts.push(V(-7.8 + t * 15.6, y0 - Math.abs(Math.sin(t * Math.PI * 3)) * 0.35, zz)); }
+      M(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, 0.008, 4), mat(0x3a2a22), { parent: opposite, cast: false });
+      pts.forEach((p, i) => { if (i % 2) return; M(flagGeo, mat(cols[(i / 2 + row) % cols.length], { side: THREE.DoubleSide }), { parent: opposite, pos: [p.x, p.y, p.z], cast: false }); });
+    }
+    opposite.scale.y = 0.001;
+    opposite.visible = false;
   }
 
   // ---------------------------------------------------------------- chibi characters
@@ -794,7 +1045,7 @@
   // ---------------------------------------------------------------- customers & walkers
   function freeSlots() { return G.slots.map((c, i) => (c ? -1 : i)).filter((i) => i >= 0); }
   function makeOrder() {
-    const type = pick(MOMO_KEYS);
+    const type = pick(FOOD_KEYS);
     const two = G.day >= 2 && Math.random() < Math.min(0.15 + G.day * 0.08, 0.5);
     const s1 = pick(SAUCE_KEYS);
     const sauces = [s1];
@@ -889,8 +1140,8 @@
     }
     // ambient people strolling along the street
     G.walkerTimer -= dt;
-    if (G.walkerTimer <= 0 && G.walkers.length < 3) {
-      G.walkerTimer = rand(3, 7);
+    if (G.walkerTimer <= 0 && G.walkers.length < 5) {
+      G.walkerTimer = rand(2, 5);
       const ch = makeCharacter();
       const dir = Math.random() < 0.5 ? -1 : 1;
       const z = rand(3.7, 4.3);
@@ -911,23 +1162,36 @@
   }
 
   // ---------------------------------------------------------------- tickets / HUD
-  function momoSVG(type, w, h) {
-    const m = MOMOS[type];
+  function foodSVG(type, w, h) {
+    const m = FOODS[type];
+    const face = (cx, cy) => '<circle cx="' + (cx - 7) + '" cy="' + cy + '" r="2.6" fill="#3a2216"/><circle cx="' + (cx + 7) + '" cy="' + cy + '" r="2.6" fill="#3a2216"/><path d="M' + (cx - 4) + ' ' + (cy + 4) + ' Q' + cx + ' ' + (cy + 8) + ' ' + (cx + 4) + ' ' + (cy + 4) + '" stroke="#3a2216" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="' + (cx - 12) + '" cy="' + (cy + 4) + '" rx="3" ry="2" fill="#ff8a8a" opacity=".6"/><ellipse cx="' + (cx + 12) + '" cy="' + (cy + 4) + '" rx="3" ry="2" fill="#ff8a8a" opacity=".6"/>';
+    const wrap = (inner) => '<svg viewBox="0 0 64 48" width="' + (w || 56) + '" height="' + (h || 42) + '"><ellipse cx="32" cy="42" rx="24" ry="4" fill="rgba(0,0,0,.12)"/>' + inner + '</svg>';
+    if (m.kind === 'roll') {
+      return wrap('<rect x="6" y="26" width="44" height="13" rx="6.5" fill="#d9973c" stroke="#5a3424" stroke-width="3" transform="rotate(-8 28 32)"/>' +
+        '<rect x="14" y="13" width="44" height="14" rx="7" fill="#e5a64a" stroke="#5a3424" stroke-width="3" transform="rotate(6 36 20)"/>' +
+        '<path d="M22 16 l3 8 M32 16 l3 8 M42 17 l3 8" stroke="#a8641e" stroke-width="2" opacity=".6"/>' + face(36, 19).replace(/r="2.6"/g, 'r="2"'));
+    }
+    if (m.kind === 'noodles') {
+      return wrap('<path d="M6 30 Q32 48 58 30 Z" fill="#fffaf0" stroke="#5a3424" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M12 30 C14 12 50 12 52 30 Z" fill="#f2cf6a" stroke="#5a3424" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M16 26 q4 -6 8 0 t8 0 t8 0 t8 0 M18 20 q4 -6 8 0 t8 0 t8 0" stroke="#c99a2e" stroke-width="2" fill="none"/>' +
+        '<rect x="20" y="15" width="5" height="3" fill="#5aaa3c"/><rect x="40" y="17" width="5" height="3" fill="#e8742a"/>' + face(32, 24).replace(/r="2.6"/g, 'r="2"'));
+    }
     const body = m.shape === 'crescent'
       ? '<path d="M5 34 C6 14 58 14 59 34 Q32 44 5 34 Z" fill="' + m.css + '" stroke="#5a3424" stroke-width="3" stroke-linejoin="round"/><path d="M10 25 l5 -4 l5 4 l5 -5 l5 4 l5 -5 l5 4 l5 -4 l5 5" fill="none" stroke="#5a3424" stroke-width="2" opacity=".5" stroke-linejoin="round"/>'
       : '<path d="M8 38 C5 22 22 10 32 5 C42 10 59 22 56 38 Q32 45 8 38 Z" fill="' + m.css + '" stroke="#5a3424" stroke-width="3" stroke-linejoin="round"/><path d="M32 5 L25 18 M32 5 L32 19 M32 5 L39 18 M32 5 L20 14 M32 5 L44 14" stroke="#5a3424" stroke-width="2" stroke-linecap="round" opacity=".5"/>';
     const specks = type === 'veg' ? '<circle cx="18" cy="26" r="2" fill="#4f9a35"/><circle cx="46" cy="24" r="2" fill="#4f9a35"/><circle cx="40" cy="36" r="1.8" fill="#4f9a35"/>'
       : type === 'chicken' ? '<circle cx="19" cy="27" r="1.8" fill="#d9692b"/><circle cx="46" cy="27" r="1.8" fill="#d9692b"/>' : '';
-    const face = '<circle cx="25" cy="31" r="2.6" fill="#3a2216"/><circle cx="39" cy="31" r="2.6" fill="#3a2216"/><path d="M28 35 Q32 39 36 35" stroke="#3a2216" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="35" rx="3" ry="2" fill="#ff8a8a" opacity=".6"/><ellipse cx="44" cy="35" rx="3" ry="2" fill="#ff8a8a" opacity=".6"/>';
-    return '<svg viewBox="0 0 64 48" width="' + (w || 56) + '" height="' + (h || 42) + '"><ellipse cx="32" cy="42" rx="24" ry="4" fill="rgba(0,0,0,.12)"/>' + body + specks + face + '</svg>';
+    const mface = '<circle cx="25" cy="31" r="2.6" fill="#3a2216"/><circle cx="39" cy="31" r="2.6" fill="#3a2216"/><path d="M28 35 Q32 39 36 35" stroke="#3a2216" stroke-width="2" fill="none" stroke-linecap="round"/><ellipse cx="20" cy="35" rx="3" ry="2" fill="#ff8a8a" opacity=".6"/><ellipse cx="44" cy="35" rx="3" ry="2" fill="#ff8a8a" opacity=".6"/>';
+    return wrap(body + specks + mface);
   }
   function sauceChip(k) { return '<span class="sauce"><i style="background:' + SAUCES[k].css + '"></i>' + SAUCES[k].short + '</span>'; }
   function createTicket(c) {
     const el = document.createElement('div');
     el.className = 'ticket';
-    const m = MOMOS[c.order.type];
-    el.innerHTML = '<div class="hook"></div><div class="tname">' + c.name + '</div>' + momoSVG(c.order.type) +
-      '<div class="tlabel" style="background:' + m.tag + '">' + m.name + '</div>' +
+    const m = FOODS[c.order.type];
+    el.innerHTML = '<div class="hook"></div><div class="tname">' + c.name + '</div>' + foodSVG(c.order.type) +
+      '<div class="tlabel" style="background:' + m.tag + '">' + m.short + '</div>' +
       '<div class="tsauces">' + c.order.sauces.map(sauceChip).join('') + '</div><div class="pbar"><div class="pfill"></div></div>';
     $('#tickets').appendChild(el);
     c.ticket = el;
@@ -998,14 +1262,14 @@
     let info;
     if (!p.type) info = '<span class="empty">Empty hands</span>';
     else {
-      info = momoSVG(p.type, 34, 26) + '<b>' + MOMOS[p.type].name + ' ×5</b>' + (p.plated ? ' on plate' : ' (in tongs)');
+      info = foodSVG(p.type, 34, 26) + '<b>' + FOODS[p.type].name + ' ' + FOODS[p.type].count + '</b>' + (p.plated ? ' on plate' : ' (in tongs)');
       if (p.sauces.length) info += ' + ' + p.sauces.map(sauceChip).join(' ');
     }
     $('#plateInfo').innerHTML = info;
     if (!G.busy) {
       const waiting = G.customers.some((c) => c.state === 'waiting');
       const hints = [
-        waiting ? 'Tap a steamer to grab momos 🥟' : (G.timeLeft <= 0 ? 'Closing up…' : 'Waiting for customers… get a head start!'),
+        waiting ? 'Tap the food they ordered 🥟🍜' : (G.timeLeft <= 0 ? 'Closing up…' : 'Waiting for customers… get a head start!'),
         'Tap the paper plates to plate them up 🍽️',
         'Add the chutney they asked for 🥣',
         p.sauces.length < 2 ? 'Tap the customer to serve — or add another chutney' : 'Tap the customer to hand over their order!',
@@ -1026,41 +1290,53 @@
   }
 
   // ---------------------------------------------------------------- player actions
-  function actSteamer(type) {
+  function actFood(type) {
     const p = G.plate;
     if (p.plated) return setHint('Plate is ready! Serve it, or toss it 🗑️', true);
-    if (p.type === type) return setHint('You already have ' + MOMOS[type].name + ' momos!', true);
+    if (p.type === type) return setHint('You already have ' + FOODS[type].name + '!', true);
     G.busy++;
-    const st = PROPS.steamers[type];
-    const lid = st.userData.lid;
-    SFX.steam();
-    emitSteam(st.position.clone().add(V(0, 0.6, 0)), 10, true);
-    tween(0.25, (k) => { lid.position.set(0.14 * k, 0.4 + 0.32 * k, 0.05 * k); lid.rotation.z = -0.5 * k; }, null, easeOut);
-    tween(0.35, () => {}, () => {
-      tween(0.3, (k) => { lid.position.set(0.14 * (1 - k), 0.72 - 0.32 * k, 0.05 * (1 - k)); lid.rotation.z = -0.5 * (1 - k); }, () => SFX.plate());
-    });
+    const st = PROPS.food[type];
+    const kind = FOODS[type].kind;
+    if (kind === 'momo') {
+      const lid = st.userData.lid;
+      SFX.steam();
+      emitSteam(st.position.clone().add(V(0, 0.6, 0)), 10, true);
+      tween(0.25, (k) => { lid.position.set(0.14 * k, 0.4 + 0.32 * k, 0.05 * k); lid.rotation.z = -0.5 * k; }, null, easeOut);
+      tween(0.35, () => {}, () => {
+        tween(0.3, (k) => { lid.position.set(0.14 * (1 - k), 0.72 - 0.32 * k, 0.05 * (1 - k)); lid.rotation.z = -0.5 * (1 - k); }, () => SFX.plate());
+      });
+    } else if (kind === 'roll') {
+      SFX.pop(); noise(0.4, 0.05, 5000);
+      const rolls = st.userData.rolls;
+      tween(0.4, (k) => (rolls.position.y = Math.sin(k * Math.PI) * 0.08), null, (t) => t);
+    } else {
+      noise(0.7, 0.08, 4500); SFX.whoosh();
+      emitSteam(st.position.clone().add(V(0, 0.4, 0)), 8, true);
+      const wok = st.userData.wok;
+      tween(0.5, (k) => { wok.rotation.x = Math.sin(k * Math.PI * 2) * 0.35; wok.position.y = 0.2 + Math.sin(k * Math.PI) * 0.08; }, null, (t) => t);
+    }
     if (p.held) popOut(p.held);
     const held = new THREE.Group();
     held.position.copy(LAYOUT.prep).add(V(0, 0.42, 0));
     scene.add(held);
     p.held = held; p.type = type; p.sauces = [];
-    const start = st.position.clone().add(V(0, 0.55, 0));
+    const start = st.position.clone().add(V(0, kind === 'momo' ? 0.55 : 0.3, 0));
     let landed = 0;
-    MOMO_LOCAL.forEach((lp, i) => {
-      const mo = makeMomo(type, i === 4);
-      mo.rotation.y = i === 4 ? Math.PI : rand(0, TAU);
+    const layout = pieceLayout(type);
+    layout.forEach((lp, i) => {
+      const mo = makePiece(type, i);
       held.add(mo);
       mo.position.copy(held.worldToLocal(start.clone()));
       const target = V(lp.x * 0.9, lp.y * 0.9, lp.z * 0.9);
       setTimeout(() => {
         SFX.pop();
-        flyLocal(mo, target, 0.38, 0.35, () => { if (++landed === MOMO_LOCAL.length) G.busy--; });
+        flyLocal(mo, target, 0.38, 0.35, () => { if (++landed === layout.length) G.busy--; });
       }, i * 60);
     });
   }
   function actPlates() {
     const p = G.plate;
-    if (!p.type) return setHint('Grab momos from a steamer first! 🥟', true);
+    if (!p.type) return setHint('Pick up the food first! 🥟🍜', true);
     if (p.plated) return setHint('Already plated! Add chutney or serve 🥣', true);
     G.busy++;
     SFX.whoosh();
@@ -1077,7 +1353,7 @@
       moms.forEach((mo, i) => {
         grp.attach(mo);
         setTimeout(() => {
-          flyLocal(mo, MOMO_LOCAL[i].clone().add(V(0, 0.01, 0)), 0.22, 0.05, () => {
+          flyLocal(mo, pieceLayout(p.type)[i].clone().add(V(0, 0.01, 0)), 0.22, 0.05, () => {
             SFX.squish();
             if (++done === moms.length) {
               scene.remove(held);
@@ -1092,7 +1368,7 @@
   }
   function actSauce(k) {
     const p = G.plate;
-    if (!p.type) return setHint('Momos first, then plate, then chutney!', true);
+    if (!p.type) return setHint('Food first, then plate, then chutney!', true);
     if (!p.plated) return setHint('Plate the momos before adding chutney 🍽️', true);
     if (p.sauces.includes(k)) return setHint(SAUCES[k].short + ' is already on the plate!', true);
     if (p.sauces.length >= 2) return setHint('No room for more chutney!', true);
@@ -1116,7 +1392,7 @@
   function actServe(c) {
     const p = G.plate;
     if (c.state !== 'waiting') return;
-    if (!p.plated) return setHint(p.type ? 'Plate it up first! 🍽️' : 'Make their order first! Start at a steamer 🥟', true);
+    if (!p.plated) return setHint(p.type ? 'Plate it up first! 🍽️' : 'Make their order first! Start with the food 🥟🍜', true);
     if (!p.sauces.length) return setHint('Don\'t forget the chutney! 🥣', true);
     const correct = p.type === c.order.type && p.sauces.length === c.order.sauces.length && c.order.sauces.every((s) => p.sauces.includes(s));
     c.state = 'receiving';
@@ -1133,7 +1409,7 @@
       if (correct) {
         const frac = clamp(c.patience / c.maxPatience, 0, 1);
         const tip = Math.round(frac * 20);
-        const price = MOMOS[c.order.type].price + (c.order.sauces.length - 1) * 5;
+        const price = FOODS[c.order.type].price + (c.order.sauces.length - 1) * 5;
         setCoins(G.coins + price + tip);
         G.total += price + tip;
         G.served++;
@@ -1187,7 +1463,7 @@
     if (!r) return;
     const it = r.userData.interact;
     r.userData.hover = 1.6;
-    if (it.kind === 'steamer') actSteamer(it.key);
+    if (it.kind === 'food') actFood(it.key);
     else if (it.kind === 'plates') actPlates();
     else if (it.kind === 'sauce') actSauce(it.key);
     else if (it.kind === 'customer') actServe(it.key);
@@ -1195,7 +1471,7 @@
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' || e.key === 'p') { if (G.mode === 'playing') pauseGame(); else if (G.mode === 'paused') resumeGame(); }
     if (G.mode !== 'playing' || G.busy) return;
-    const map = { 1: () => actSteamer('veg'), 2: () => actSteamer('paneer'), 3: () => actSteamer('chicken'), q: actPlates, a: () => actSauce('red'), s: () => actSauce('mayo'), d: () => actSauce('mint') };
+    const map = { 1: () => actFood('veg'), 2: () => actFood('paneer'), 3: () => actFood('chicken'), 4: () => actFood('springroll'), 5: () => actFood('noodles'), q: actPlates, a: () => actSauce('red'), s: () => actSauce('mayo'), d: () => actSauce('mint') };
     if (map[e.key]) map[e.key]();
     if (e.key === 'Backspace' || e.key === 'x') actToss();
   });
@@ -1211,7 +1487,7 @@
       let suggest = 0;
       if (G.tutorial && G.mode === 'playing' && waiting && !G.busy) {
         const k = d.interact.kind;
-        if ((step === 0 && k === 'steamer') || (step === 1 && k === 'plates') || (step === 2 && k === 'sauce') || (step === 3 && k === 'customer')) suggest = 1;
+        if ((step === 0 && k === 'food') || (step === 1 && k === 'plates') || (step === 2 && k === 'sauce') || (step === 3 && k === 'customer')) suggest = 1;
       }
       const target = isHover ? 1.07 : 1 + suggest * (0.03 + 0.03 * Math.sin(G.time * 6));
       const cur = o.scale.x / (d.baseScale || 1);
@@ -1251,6 +1527,9 @@
     if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }
     // you are the vendor: hide your own model once the camera is behind the counter
     vendor.root.visible = G.camT < 0.6;
+    const pop = smooth(0.45, 1, G.camT);
+    opposite.visible = pop > 0.01;
+    opposite.scale.y = Math.max(0.001, easeOutBack(pop));
   }
 
   // ---------------------------------------------------------------- flow
@@ -1356,11 +1635,13 @@
       updateTweens(dt);
       updateCustomers(dt, playing);
       updateSteam(dt);
-      for (const k of MOMO_KEYS) if (Math.random() < dt * 2.2) emitSteam(PROPS.steamers[k].position.clone().add(V(0, 0.7, 0)), 1);
+      for (const k of STEAMER_KEYS) if (Math.random() < dt * 2.2) emitSteam(PROPS.food[k].position.clone().add(V(0, 0.65, 0)), 1);
+      if (Math.random() < dt * 1.2) emitSteam(PROPS.food.noodles.position.clone().add(V(0, 0.3, 0)), 1);
       for (const e of emitters) if (Math.random() < dt * 1.5) emitSteam(e.pos, 1);
       if (G.plate.group && G.plate.plated && Math.random() < dt * 1.5) emitSteam(G.plate.group.position.clone().add(V(0, 0.12, 0)), 1);
       if (G.plate.held && Math.random() < dt * 3) emitSteam(G.plate.held.position.clone().add(V(0, 0.08, 0)), 1);
       if (G.plate.held) G.plate.held.position.y = LAYOUT.prep.y + 0.42 + Math.sin(G.time * 4) * 0.02;
+      animateStreetLife(dt);
       swingers.forEach((s) => (s.rotation.z = Math.sin(G.time * 1.3 + s.userData.swing) * 0.06));
       mascot.rotation.y = Math.sin(G.time * 0.9) * 0.3;
       mascot.position.y = 4.85 + Math.abs(Math.sin(G.time * 2.2)) * 0.08;
@@ -1401,7 +1682,7 @@
     $('#loading').classList.add('hidden');
     showScreen('#title');
     requestAnimationFrame(frame);
-    window.__momo = { G, actSteamer, actPlates, actSauce, actServe, actToss, spawnCustomer, startDay, endDay };
+    window.__momo = { G, actFood, actPlates, actSauce, actServe, actToss, spawnCustomer, startDay, endDay };
   }
   const fontReady = (document.fonts && document.fonts.load) ? Promise.race([
     Promise.all([document.fonts.load("700 64px 'Fredoka'"), document.fonts.load("600 32px 'Fredoka'")]),
