@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Momo Mia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+
+<!-- ============ IN-GAME HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div id="timebar"><div id="timefill"></div></div>
+    <div id="clock">02:00</div>
+    <button id="pauseBtn" title="Pause">✕</button>
+  </div>
+  <div id="stats">
+    <div class="pill coin"><span class="ico">🪙</span>₹<span id="coins">0</span><span class="goal">/ <span id="goal">200</span></span></div>
+    <div class="pill">Day <span id="day">1</span></div>
+    <button class="pill btnpill" id="muteBtn" title="Sound">🔊</button>
+  </div>
+  <div id="rail"></div>
+  <div id="tickets"></div>
+  <div id="floaters"></div>
+  <div id="hint">Waiting for customers…</div>
+  <div id="tray">
+    <div id="steps">
+      <div class="step" data-step="0"><b>1</b>Steamer</div>
+      <div class="step" data-step="1"><b>2</b>Plate</div>
+      <div class="step" data-step="2"><b>3</b>Chutney</div>
+      <div class="step" data-step="3"><b>4</b>Serve</div>
+    </div>
+    <div id="plateInfo"><span class="empty">Empty hands</span></div>
+  </div>
+  <button id="tossBtn" title="Toss the plate">🗑️<span>Toss</span></button>
+</div>
+
+<!-- ============ TITLE ============ -->
+<div id="title" class="screen">
+  <div class="logoWrap">
+    <div class="steamPuffs"><i></i><i></i><i></i></div>
+    <h1 class="logo" id="logo"></h1>
+    <div class="tagline">a cosy little momo stall</div>
+  </div>
+  <div class="titleBottom">
+  <div class="menu">
+    <button class="btn" id="playBtn">Open the Stall!</button>
+    <button class="btn alt" id="howBtn">How to Play</button>
+  </div>
+  <div class="best" id="bestLine"></div>
+  </div>
+</div>
+
+<!-- ============ HOW TO ============ -->
+<div id="howto" class="screen hidden">
+  <div class="panel">
+    <h2>How to Play</h2>
+    <ol class="howlist">
+      <li><span class="num">1</span><div><b>Read the ticket</b> hanging above each customer — momo type + chutney.</div></li>
+      <li><span class="num">2</span><div><b>Tap a steamer</b> to grab 5 hot momos: <em class="tag veg">Veg</em> <em class="tag paneer">Paneer</em> <em class="tag chicken">Chicken</em></div></li>
+      <li><span class="num">3</span><div><b>Tap the paper plates</b> to plate them up.</div></li>
+      <li><span class="num">4</span><div><b>Tap a chutney bowl</b>: <em class="tag red">Spicy Red</em> <em class="tag mayo">Creamy Mayo</em> <em class="tag mint">Mint</em></div></li>
+      <li><span class="num">5</span><div><b>Tap the customer</b> to hand over their order. Faster = bigger tips!</div></li>
+    </ol>
+    <p class="small">Made a mistake? Hit <b>🗑️ Toss</b> and start again.</p>
+    <button class="btn" id="howBack">Got it!</button>
+  </div>
+</div>
+
+<!-- ============ PAUSE ============ -->
+<div id="pause" class="screen hidden">
+  <div class="panel center">
+    <h2>Taking a chai break ☕</h2>
+    <div class="menu">
+      <button class="btn" id="resumeBtn">Resume</button>
+      <button class="btn alt" id="quitBtn">Back to Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DAY END ============ -->
+<div id="dayEnd" class="screen hidden">
+  <div class="panel center">
+    <h2 id="endTitle">Stall closed!</h2>
+    <div class="stars" id="stars"><span>★</span><span>★</span><span>★</span></div>
+    <div class="endStats">
+      <div><span>Earned</span><b>₹<span id="endCoins">0</span></b></div>
+      <div><span>Happy customers</span><b id="endServed">0</b></div>
+      <div><span>Wrong orders</span><b id="endWrong">0</b></div>
+      <div><span>Walked away</span><b id="endMissed">0</b></div>
+      <div><span>Total savings</span><b>₹<span id="endTotal">0</span></b></div>
+    </div>
+    <div class="menu">
+      <button class="btn" id="nextBtn">Next Day</button>
+      <button class="btn alt" id="menuBtn">Menu</button>
+    </div>
+  </div>
+</div>
+
+<div id="loading" class="screen"><div class="loader">🥟</div></div>
+
+<script src="lib/three.min.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
