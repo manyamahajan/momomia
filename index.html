@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="css/style.css?v=4" />
+<link rel="stylesheet" href="css/style.css?v=5" />
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -26,7 +26,9 @@
     <button class="pill btnpill" id="muteBtn" title="Sound">🔊</button>
   </div>
   <div id="rail"></div>
+  <div id="badges"></div>
   <div id="tickets"></div>
+  <div id="bubbles"></div>
   <div id="floaters"></div>
   <div id="hint">Waiting for customers…</div>
   <div id="tray">
@@ -49,11 +51,14 @@
     <div class="tagline">a cosy little momo stall</div>
   </div>
   <div class="titleBottom">
+  <div class="theme" id="themeLine"></div>
   <div class="menu">
     <button class="btn" id="playBtn">Open the Stall!</button>
+    <button class="btn alt hidden" id="titleShopBtn">🛍️ Shop</button>
     <button class="btn alt" id="howBtn">How to Play</button>
   </div>
   <div class="best" id="bestLine"></div>
+  <button class="linkBtn hidden" id="newBtn">New Stall</button>
   </div>
 </div>
 
@@ -63,12 +68,12 @@
     <h2>How to Play</h2>
     <ol class="howlist">
       <li><span class="num">1</span><div><b>Read the ticket</b> hanging above each customer — momo type + chutney.</div></li>
-      <li><span class="num">2</span><div><b>Tap the food</b> they ordered: momo steamers (<em class="tag veg">Veg</em> <em class="tag paneer">Paneer</em> <em class="tag chicken">Chicken</em>), the <em class="tag roll">Spring Roll</em> tray or the <em class="tag noodles">Noodle</em> wok.</div></li>
+      <li><span class="num">2</span><div><b>Tap the food</b> they ordered: momo steamers (<em class="tag veg">Veg</em> <em class="tag paneer">Paneer</em> <em class="tag chicken">Chicken</em>), the <em class="tag roll">Spring Roll</em> tray or the <em class="tag noodles">Noodle</em> wok. Steamers & woks refill over time.</div></li>
       <li><span class="num">3</span><div><b>Tap the paper plates</b> to plate it up.</div></li>
       <li><span class="num">4</span><div><b>Tap a chutney bowl</b>: <em class="tag red">Spicy Red</em> <em class="tag mayo">Creamy Mayo</em> <em class="tag mint">Mint</em></div></li>
-      <li><span class="num">5</span><div><b>Tap the customer</b> to hand over their order. Faster = bigger tips!</div></li>
+      <li><span class="num">5</span><div><b>Tap the customer</b> to hand over their order. Faster = bigger tips, and happy customers become regulars ⭐</div></li>
     </ol>
-    <p class="small">Made a mistake? Hit <b>🗑️ Toss</b> and start again.</p>
+    <p class="small">The step bar at the bottom always shows the next step. Spend your savings in the <b>🛍️ Shop</b> on new dishes (chai, jhol soup, fried & tandoori momos), upgrades and decorations. Made a mistake? Hit <b>🗑️ Toss</b>.</p>
     <button class="btn" id="howBack">Got it!</button>
   </div>
 </div>
@@ -94,18 +99,41 @@
       <div><span>Happy customers</span><b id="endServed">0</b></div>
       <div><span>Wrong orders</span><b id="endWrong">0</b></div>
       <div><span>Walked away</span><b id="endMissed">0</b></div>
-      <div><span>Total savings</span><b>₹<span id="endTotal">0</span></b></div>
+      <div><span>Best combo</span><b id="endCombo">0</b></div>
+      <div><span>New regulars ⭐</span><b id="endRegs">0</b></div>
+      <div><span>Savings</span><b>₹<span id="endTotal">0</span></b></div>
     </div>
     <div class="menu">
       <button class="btn" id="nextBtn">Next Day</button>
+      <button class="btn alt" id="shopBtn">🛍️ Shop</button>
       <button class="btn alt" id="menuBtn">Menu</button>
     </div>
   </div>
 </div>
 
+<!-- ============ SHOP ============ -->
+<div id="shop" class="screen hidden">
+  <div class="panel shopPanel">
+    <div class="shopHead"><h2>Stall Shop</h2><div class="pill coin" id="walletPill"><span class="ico">🪙</span>₹<span id="wallet">0</span></div></div>
+    <div class="tabs" id="shopTabs">
+      <button data-tab="upgrades" class="on">Upgrades</button>
+      <button data-tab="menu">New Dishes</button>
+      <button data-tab="decor">Decorate</button>
+    </div>
+    <div class="shopItems" id="shopItems"></div>
+    <div class="menu">
+      <button class="btn" id="shopStart">Start Day →</button>
+      <button class="btn alt" id="shopBack">Menu</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ DAY BANNER ============ -->
+<div id="banner" class="hidden"><div class="bDay" id="bDay">Day 1</div><div class="bTitle" id="bTitle"></div><div class="bSub" id="bSub"></div></div>
+
 <div id="loading" class="screen"><div class="loader">🥟</div></div>
 
-<script src="lib/three.min.js?v=4"></script>
-<script src="js/game.js?v=4"></script>
+<script src="lib/three.min.js?v=5"></script>
+<script src="js/game.js?v=5"></script>
 </body>
 </html>
