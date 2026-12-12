@@ -1,6 +1,6 @@
 # 🥟 Momo Mia
 
-A cute 3D game where you run an Indian street-food momo stall at night.
+A cute 3D game where you run an Indian street-food momo stall at night, built as a cosy storybook diorama. The title screen shows the whole stall as a little floating world; when you start, the camera swoops behind the counter so you can serve.
 
 ## Play
 
